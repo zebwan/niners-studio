@@ -7,8 +7,7 @@
   var MAX = 10;
   var CATALOG = {
     'rain-off': { name: 'Rain Off', cat: 'Hydrophobic glass coating spray · 100g', price: 38, img: '/images/rainoff-front-cut.webp', url: '/shop/rain-off/' },
-    'spray-bottle': { name: 'Spray Bottle', cat: '300ml · With 9NERS logo', price: 10, img: '/images/bottle-front-cut.webp', url: '/shop/spray-bottle/' },
-    'spray-bottle-plain': { name: 'Spray Bottle', cat: '300ml · Plain, no logo', price: 10, img: '/images/bottle-front-cut.webp', url: '/shop/spray-bottle/' }
+    'spray-bottle': { name: 'Spray Bottle', cat: '300ml · With 9NERS logo', price: 10, img: '/images/bottle-front-cut.webp', url: '/shop/spray-bottle/' }
   };
   var BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
   var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -17,7 +16,7 @@
   var drawer, body, sub, checkout, countEl;
 
   function load(){
-    try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.items) return d; } catch (e) {}
+    try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.items) { for (var k in d.items) if (!CATALOG[k]) delete d.items[k]; return d; } } catch (e) {}
     return { v: 1, items: {} };
   }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }

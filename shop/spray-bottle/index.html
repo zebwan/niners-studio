@@ -88,12 +88,6 @@
   .product .gallery-main img.is-cut{object-fit:contain;border-radius:0;background:none}
   .product .thumbs{max-width:540px}
   .product .thumbs img{height:84px}
-  .opt{margin-bottom:22px}
-  .opt-label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px}
-  .opt-btns{display:flex;gap:10px;flex-wrap:wrap}
-  .opt-btns button{font-family:var(--body);font-size:15px;font-weight:600;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px 18px;cursor:pointer;transition:border-color .15s ease,color .15s ease}
-  .opt-btns button:hover{border-color:var(--purple);color:var(--purple)}
-  .opt-btns button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
 
   .patterns{background:var(--noir);color:#fff;padding:96px 0}
   .pat-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -282,13 +276,6 @@
         <li><b>Comes empty</b>, ready for your own products</li>
       </ul>
       <div class="buy-box" id="buy">
-        <div class="opt" role="radiogroup" aria-label="Option">
-          <span class="opt-label">Option</span>
-          <div class="opt-btns">
-            <button type="button" role="radio" aria-checked="true" class="on" data-variant="spray-bottle">With 9NERS logo</button>
-            <button type="button" role="radio" aria-checked="false" data-variant="spray-bottle-plain">Plain, no logo</button>
-          </div>
-        </div>
         <div class="price-line"><b>RM 10</b><span>per bottle</span></div>
         <div class="buy-btns">
           <div class="qty" data-qty><button type="button" aria-label="Fewer">−</button><input type="number" value="1" min="1" max="10" inputmode="numeric" aria-label="Quantity"><button type="button" aria-label="More">+</button></div>
@@ -328,7 +315,6 @@
         <div><dt>Neck size</dt><dd>28mm</dd></div>
         <div><dt>Height</dt><dd>197mm</dd></div>
         <div><dt>Diameter</dt><dd>61mm</dd></div>
-        <div><dt>Options</dt><dd>With 9NERS logo, or plain</dd></div>
         <div><dt>In the box</dt><dd>1 × empty spray bottle</dd></div>
       </dl>
     </div>
@@ -389,16 +375,6 @@
       btn.classList.add('active');
       galMain.src = btn.dataset.src; galMain.alt = btn.dataset.alt;
       galMain.classList.toggle('is-cut', btn.hasAttribute('data-cut'));
-    });
-  });
-  /* option picker: Add to cart follows the chosen version */
-  var addBtn = document.querySelector('.buy-box [data-add]');
-  document.querySelectorAll('.opt-btns button').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      document.querySelectorAll('.opt-btns button').forEach(function(b){ b.classList.remove('on'); b.setAttribute('aria-checked', 'false'); });
-      btn.classList.add('on'); btn.setAttribute('aria-checked', 'true');
-      addBtn.setAttribute('data-add', btn.dataset.variant);
-      addBtn.href = 'https://niners-buy.zebwan00.workers.dev/' + btn.dataset.variant;
     });
   });
 </script>

@@ -92,10 +92,76 @@
     };
   }
 
+  /* stage photos: the section holds while the page scroll pulls each photo across the last one.
+     A leaning pane slides in from the right and its photo is counter-moved, so the photo itself
+     stands still and only the edge travels. Transforms only, nothing repaints. */
+  function initStage(){
+    var box = document.querySelector('.gm'); if (!box) return;
+    var stage = box.querySelector('.gm-stage'), frame = box.querySelector('.gm-frame'), blade = box.querySelector('.gm-blade');
+    var panes = [].slice.call(box.querySelectorAll('.gm-pane')), n = panes.length;
+    if (!stage || !frame || !blade || n < 2) return;
+    /* reduced motion keeps the plain layout: both photos side by side */
+    if (reduced || !('IntersectionObserver' in window)) return;
+    box.classList.add('gm-on');
+
+    var LEAN = 12, TAN = Math.tan(LEAN * Math.PI / 180), HOLD = .65, PULL = 1;
+    var total = HOLD * n + PULL * (n - 1);                      /* hold, pull, hold, pull, hold */
+    function pullStart(i){ return i * HOLD + (i - 1) * PULL; }  /* photo i starts to cross */
+    function clamp(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function ease(v){ return .5 - Math.cos(Math.PI * v) / 2; }
+
+    var W = 0, H = 0, top = 68, vh = 0, frameY = 0, len = 1, raf = null, near = false, last = [];
+    function measure(){
+      W = frame.clientWidth; H = frame.clientHeight; vh = innerHeight;
+      top = parseFloat(getComputedStyle(stage).top) || 0;
+      frameY = frame.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      len = Math.max(1, box.offsetHeight - stage.offsetHeight);
+      last = [];
+    }
+    function put(i, e, away){
+      var key = e.toFixed(4) + '|' + away.toFixed(4);
+      if (last[i] === key) return; last[i] = key;
+      var p = panes[i], inn = p.firstElementChild, shift = -away * W * .1;
+      p.style.visibility = e > 0 ? 'visible' : 'hidden';
+      if (e >= 1){ p.style.transform = 'none'; inn.style.transform = shift ? 'translate3d(' + shift + 'px,0,0)' : 'none'; return; }
+      var x = W * .2 + (1 - e) * (W + H * TAN);
+      p.style.transform = 'translate3d(' + x + 'px,0,0) skewX(-' + LEAN + 'deg)';
+      inn.style.transform = 'skewX(' + LEAN + 'deg) translate3d(' + -x + 'px,0,0)';
+    }
+    function draw(){
+      var y = box.getBoundingClientRect().top, u = clamp((top - y) / len) * total, from = vh * .88, to = top + frameY + vh * .04;
+      var e = [], i, moving = -1;
+      e[0] = y <= top ? 1 : ease(clamp((from - (y + frameY)) / Math.max(1, from - to)));
+      for (i = 1; i < n; i++) e[i] = ease(clamp((u - pullStart(i)) / PULL));
+      for (i = 0; i < n; i++){
+        put(i, e[i], i < n - 1 ? Math.max(0, e[i + 1] - .2) / .8 : 0);
+        if (e[i] > 0 && e[i] < 1) moving = i;
+      }
+      blade.style.visibility = moving < 0 ? 'hidden' : 'visible';
+      if (moving >= 0) blade.style.transform = 'translate3d(' + (W * .2 + (1 - e[moving]) * (W + H * TAN)) + 'px,0,0) skewX(-' + LEAN + 'deg)';
+    }
+    function loop(){ draw(); raf = near ? requestAnimationFrame(loop) : null; }
+
+    new IntersectionObserver(function(es){
+      near = es[es.length - 1].isIntersecting;
+      if (near && !raf){ measure(); raf = requestAnimationFrame(loop); }
+    }, {rootMargin: '10% 0px'}).observe(box);
+    /* the waiting photos are clipped, so the browser would only fetch them mid-pull */
+    var pre = new IntersectionObserver(function(es){
+      if (!es.some(function(x){ return x.isIntersecting; })) return;
+      pre.disconnect();
+      panes.forEach(function(p){ var m = p.querySelector('img'); m.loading = 'eager'; if (m.decode) m.decode().catch(function(){}); });
+    }, {rootMargin: '1400px 0px'});
+    pre.observe(box);
+
+    addEventListener('resize', function(){ measure(); draw(); });
+    measure(); draw();
+  }
+
   function start(){
     var fitTagline = initTagline();
     function relayout(){ sizeMarquees(); if (fitTagline) fitTagline(); }
-    relayout(); initFloat(); initBA();
+    relayout(); initFloat(); initBA(); initStage();
     addEventListener('resize', relayout);
     addEventListener('load', relayout);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);

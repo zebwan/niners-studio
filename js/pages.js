@@ -111,7 +111,16 @@
     function ease(v){ return .5 - Math.cos(Math.PI * v) / 2; }
 
     var W = 0, H = 0, top = 68, vh = 0, frameY = 0, len = 1, raf = null, near = false, last = [];
+    /* small screens: the longer text reads below the photos instead of crowding the stage */
+    var more = box.querySelector('.gm-more'), head = box.querySelector('.gm-head'), small = matchMedia('(max-width:900px),(max-height:760px)');
+    function place(){
+      if (!more || !head) return;
+      if (small.matches){ if (more.parentNode === head) box.parentNode.insertBefore(more, box.nextSibling); }
+      else if (more.parentNode !== head) head.appendChild(more);
+    }
     function measure(){
+      place();
+      box.style.setProperty('--gh', stage.offsetHeight + 'px');
       W = frame.clientWidth; H = frame.clientHeight; vh = innerHeight;
       top = parseFloat(getComputedStyle(stage).top) || 0;
       frameY = frame.getBoundingClientRect().top - stage.getBoundingClientRect().top;

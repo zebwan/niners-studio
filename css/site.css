@@ -164,7 +164,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 @media (max-width:767px){.box{padding:.75em}.box video,.box img{max-width:calc(100vw - 1.5em);max-height:calc(100dvh - 8em)}}
 
 /* ---------- opening screen ---------- */
-.hero{position:relative;height:250vh}
+.hero{position:relative;height:300vh}
 .hero .pin{position:sticky;top:0;height:100vh;overflow:hidden}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;z-index:2}
 .hero .still{z-index:1}
@@ -526,3 +526,37 @@ body.leave main,body.leave .foot{opacity:0;transition:opacity .4s}
 .hero h1{max-width:5.700em}
 @media (max-width:991px){.end .lay.left{width:66%;left:-34%;top:0;height:70%}.end .lay.right{width:100%;right:-52%;top:0;height:70%}}
 @media (max-width:767px){.hero h1{max-width:none}}
+
+/* ---------- top bar background once scrolling ---------- */
+.nav.solid .bar-bg{transform:none;transition:transform .45s var(--ease),background-color .4s}
+/* ---------- treatments on phone and tablet: one tidy row each ---------- */
+.pick li .im{display:none}
+.pick li .tx{display:block}
+@media (max-width:991px){
+  .pick{padding:5em 0 4.5em}
+  .pick-head{margin-bottom:1.5em}
+  .pick .media{display:none}
+  .pick .col{gap:0;width:100%}
+  .pick li{width:100%;padding:1.75em 0;border-top:1px solid var(--rule)}
+  .pick li:last-child{border-bottom:1px solid var(--rule)}
+  .pick li a,.pick li.on a{max-width:none;color:var(--black);display:grid;grid-template-columns:1fr 42%;gap:1.25em;align-items:start}
+  .pick li .im{display:block;order:2;position:relative;aspect-ratio:4/3;border-radius:.5em;overflow:hidden;background:#111014}
+  .pick li p{max-width:none;margin-top:.6em}
+  .pick-all{margin-top:2em}
+}
+@media (max-width:479px){
+  .pick{padding:4em 0 3.5em}
+  .pick li{padding:1.4em 0}
+  .pick li h3{font-size:1.6em}
+  .pick li p,.pick li .rm{font-size:1em}
+  .pick li a,.pick li.on a{gap:1em}
+  .pick .media{display:none}
+}
+
+/* ---------- opening film on phone and tablet ---------- */
+@media (max-width:991px) and (prefers-reduced-motion:no-preference){
+  .js .hero{height:270svh;background:#0e0d10}
+  .js .hero .pin{position:sticky;top:0}
+  .js .hero canvas{display:block}
+}
+@media (min-width:480px) and (max-width:991px){.hero .side{width:11em;top:6.5em}}

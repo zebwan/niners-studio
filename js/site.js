@@ -55,6 +55,10 @@
     pick = pick || 'light';
     if (!bar.classList.contains(pick)){ bar.classList.remove('dark', 'light'); bar.classList.add(pick); }
   }
+  /* the bar gets its background once the page is under way, so headings never run into the logo */
+  var lead = $('.hero, .open');
+  function solid(){ var on = lead ? lead.getBoundingClientRect().bottom < 90 : w.scrollY > 24; nav.classList.toggle('solid', on); }
+  w.addEventListener('scroll', solid, { passive: true }); w.addEventListener('resize', solid); solid();
   w.addEventListener('scroll', tone, { passive: true }); w.addEventListener('resize', tone); tone();
 
   /* phone menu */
@@ -92,20 +96,20 @@
   d.addEventListener('keydown', function(e){ if (e.key === 'Escape'){ closeBox(); closeMenu(); } });
 
   /* picture sequence drawn on a canvas */
-  function sequence(cv){
-    var n = +cv.dataset.frames, src = cv.dataset.src, fit = cv.dataset.fit || 'cover', x = cv.getContext('2d'), pics = [], now = 0, next = 0, off = false, onFirst = null, fx = cv.dataset.x ? +cv.dataset.x : .5;
+  function sequence(cv, tall){
+    var n = +(tall ? cv.dataset.tallFrames : cv.dataset.frames), src = tall ? cv.dataset.tall : cv.dataset.src, fit = cv.dataset.fit || 'cover', x = cv.getContext('2d'), pics = [], now = 0, next = 0, off = false, onFirst = null, fx = !tall && cv.dataset.x ? +cv.dataset.x : .5, dead = false;
     function url(i){ return src + ('0000' + (i + 1)).slice(-5) + '.webp'; }
     function size(){ var r = Math.min(w.devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r); if (W && H && (cv.width !== W || cv.height !== H)){ cv.width = W; cv.height = H; } draw(); }
     function near(i){ if (pics[i]) return pics[i]; for (var k = 1; k < n; k++){ if (pics[i - k]) return pics[i - k]; if (pics[i + k]) return pics[i + k]; } }
-    function draw(){ var p = near(now); if (!p || !cv.width) return; var s = (fit === 'cover' ? Math.max : Math.min)(cv.width / p.width, cv.height / p.height), W = p.width * s, H = p.height * s; x.clearRect(0, 0, cv.width, cv.height); x.drawImage(p, (cv.width - W) * fx, (cv.height - H) / 2, W, H); }
+    function draw(){ var p = near(now); if (dead || !p || !cv.width) return; var s = (fit === 'cover' ? Math.max : Math.min)(cv.width / p.width, cv.height / p.height), W = p.width * s, H = p.height * s; x.clearRect(0, 0, cv.width, cv.height); x.drawImage(p, (cv.width - W) * fx, (cv.height - H) / 2, W, H); }
     function load(i, cb){ if (pics[i]) return cb && cb(); var im = new Image(); im.onload = function(){ pics[i] = im; if (Math.abs(i - now) < 6) draw(); cb && cb(); }; im.onerror = function(){ cb && cb(); }; im.src = url(i); }
-    function pump(){ if (off || next >= n) return; load(next++, pump); }
+    function pump(){ if (off || dead || next >= n) return; load(next++, pump); }
     size(); load(0, function(){ size(); onFirst && onFirst(); load(n - 1); for (var k = 0; k < 4; k++) pump(); });
     w.addEventListener('resize', size);
-    return { set: function(p){ var i = Math.round(clamp(0, 1, p) * (n - 1)); if (i !== now){ now = i; draw(); } }, first: function(f){ onFirst = f; }, size: size };
+    return { set: function(p){ var i = Math.round(clamp(0, 1, p) * (n - 1)); if (i !== now){ now = i; draw(); } }, first: function(f){ onFirst = f; }, size: size, kill: function(){ dead = true; w.removeEventListener('resize', size); } };
   }
 
-  /* opening screen: the car turns with the scroll, then shrinks into the first picture of the list */
+  /* opening screen: the car drives out of the workshop with the scroll; on a computer it then shrinks into the first picture of the list */
   var hero = $('.hero');
   if (hero){
     var cv = $('canvas', hero), still = $('.still', hero), ins = $$('[data-in]', hero);
@@ -116,12 +120,19 @@
     setTimeout(function(){ hero.classList.add('ready'); nav.classList.remove('away'); setTimeout(fadeOut, 1000); }, quick ? 60 : 900);
     var fadeOut = function(){};
     if (motion && cv){
-      G.matchMedia().add('(min-width:992px)', function(){
-        var seq = sequence(cv); seq.first(function(){ still.style.visibility = 'hidden'; });
+      var film = function(tall){
+        var seq = sequence(cv, tall); seq.first(function(){ still.style.visibility = 'hidden'; });
         ST.create({ trigger: hero, start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: function(s){ seq.set(s.progress); } });
         fadeOut = function(){ ins.forEach(function(el){ el.style.transition = 'none'; });
-          G.fromTo(ins, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: '-1.2em', ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, start: 'top top', end: '+=18%', scrub: true } }); };
+          G.fromTo(ins, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: '-1.2em', ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, start: 'top top', end: tall ? '+=30%' : '+=18%', scrub: true } }); };
         if (hero.classList.contains('ready') && quick) fadeOut();
+        return seq;
+      };
+      G.matchMedia().add({ up: '(max-width:991px) and (orientation:portrait)', side: '(max-width:991px) and (orientation:landscape)' }, function(c){
+        var seq = film(c.conditions.up); return function(){ seq.kill(); still.style.visibility = ''; };
+      });
+      G.matchMedia().add('(min-width:992px)', function(){
+        var seq = film(false);
         var pick = $('.pick'), fly = $('.fly'); if (!pick || !fly) return;
         var card = $('div', fly), slot = $('.stick', pick), ease = G.parseEase('nine');
         function put(p){
@@ -133,7 +144,7 @@
           G.set(card, { x: mix(0, r.left, e), y: mix(0, r.top, e), width: mix(w.innerWidth, r.width, e), height: mix(w.innerHeight, r.height, e), borderRadius: mix(0, rad, e), opacity: p > .88 ? 1 - (p - .88) / .12 : 1 });
         }
         var t = ST.create({ trigger: pick, start: 'top bottom', end: 'top -10%', scrub: 1, onUpdate: function(s){ put(s.progress); }, onRefresh: function(s){ put(s.progress); } });
-        return function(){ fly.classList.remove('on'); still.style.visibility = ''; };
+        return function(){ seq.kill(); fly.classList.remove('on'); still.style.visibility = ''; };
       });
     }
   }
@@ -150,6 +161,16 @@
       if (motion && was > -1) G.fromTo(pics[best], { opacity: 0 }, { opacity: 1, duration: .5, ease: 'power2.out', overwrite: true, onComplete: function(){ pics.forEach(function(el, i){ if (i !== at) el.classList.remove('on'); }); } });
     }
     w.addEventListener('scroll', run, { passive: true }); w.addEventListener('resize', run); run();
+  });
+
+  /* phone and tablet: every treatment is its own row, the photo opens up as it comes in */
+  if (motion) G.matchMedia().add('(max-width:991px)', function(){
+    $$('.pick li').forEach(function(el){
+      G.timeline({ scrollTrigger: { trigger: el, start: 'top 88%', once: true } })
+        .fromTo($('.im', el), { clipPath: 'inset(0% 0% 100% 0% round 8px)' }, { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: .9, ease: 'nine' })
+        .fromTo($('.im img', el), { scale: 1.25 }, { scale: 1, duration: 1.1, ease: 'nine' }, 0)
+        .fromTo($('.tx', el), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .7, ease: 'power2.out' }, .1);
+    });
   });
 
   /* gentle drift on pictures: data-drift="from,to" */
